@@ -185,7 +185,7 @@ dependencies = [
  "sigstore-fulcio",
  "sigstore-oidc",
  "sigstore-rekor",
- "sigstore-types",
+ "sigstore-types 0.6.6",
  "subtle",
  "tdx_workload_attestation",
  "tempfile",
@@ -1629,6 +1629,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "pem"
+version = "4.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2562f7914a879222f3cd7641f89ed8f7f0d9784cd17252fb6ca092e7eab03560"
+dependencies = [
+ "base64 0.23.1",
+ "serde_core",
+]
+
+[[package]]
 name = "pem-rfc7468"
 version = "0.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2137,6 +2147,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
 
 [[package]]
+name = "ryu-js"
+version = "1.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1f232fd0249f55adbe7f15bee58bbbd3d40708000b84e6482066d2ba599e08a9"
+
+[[package]]
 name = "same-file"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2282,6 +2298,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "serde_json_canonicalizer"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "87f7bb64f8c7e9f783fdfe883b5fe93a90bee1597c63705baa91842c5f698620"
+dependencies = [
+ "ryu-js",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "serde_urlencoded"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2409,11 +2436,11 @@ dependencies = [
  "const-oid 0.9.6",
  "der",
  "digest 0.10.7",
- "pem",
+ "pem 3.0.6",
  "rand_core 0.10.1",
  "sha2 0.10.9",
  "signature",
- "sigstore-types",
+ "sigstore-types 0.6.6",
  "spki",
  "thiserror 2.0.24",
  "tracing",
@@ -2432,22 +2459,9 @@ dependencies = [
  "serde_json",
  "sigstore-crypto",
  "sigstore-oidc",
- "sigstore-types",
+ "sigstore-types 0.6.6",
  "thiserror 2.0.24",
  "url",
-]
-
-[[package]]
-name = "sigstore-merkle"
-version = "0.6.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c0d53558825c77716855c13794306fff766854c1bf92948e77d7890da3f2455"
-dependencies = [
- "base64 0.22.1",
- "hex",
- "sigstore-crypto",
- "sigstore-types",
- "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -2463,7 +2477,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sigstore-crypto",
- "sigstore-types",
+ "sigstore-types 0.6.6",
  "thiserror 2.0.24",
  "tokio",
  "url",
@@ -2471,20 +2485,18 @@ dependencies = [
 
 [[package]]
 name = "sigstore-rekor"
-version = "0.6.6"
+version = "0.18.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "641fdaaa40d0cd6e249cf1671c2240beff1a3ece578062cf43e750779e8db2b3"
+checksum = "0dfe4061268da46a96463bd43082ec2bc42c90b0ab9b9fac1fff6486b866ce4d"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "hex",
+ "jiff 1.1.1",
  "reqwest 0.13.5",
  "serde",
  "serde_json",
- "sigstore-crypto",
- "sigstore-merkle",
- "sigstore-types",
+ "sigstore-types 0.18.0",
  "thiserror 2.0.24",
- "url",
 ]
 
 [[package]]
@@ -2496,9 +2508,25 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "hex",
- "pem",
+ "pem 3.0.6",
  "serde",
  "serde_json",
+ "thiserror 2.0.24",
+]
+
+[[package]]
+name = "sigstore-types"
+version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "caca510dea05b62c4f5a974cde221ed724e72ec8831a47111dba2fe79263153d"
+dependencies = [
+ "base64 0.23.1",
+ "hex",
+ "jiff 1.1.1",
+ "pem 4.0.1",
+ "serde",
+ "serde_json",
+ "serde_json_canonicalizer",
  "thiserror 2.0.24",
 ]
 
