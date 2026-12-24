@@ -36,7 +36,7 @@ with-tdx = ["tdx_workload_attestation/host-gcp-tdx"]
 atlas-c2pa-lib = { version = "0.1.2" }
 
 # Attestations
-tdx_workload_attestation = { version = "0.1.0", default-features = false }
+tdx_workload_attestation = { version = "0.3.0", default-features = false }
 in_toto_attestation = { version = "0.1.0" }
 
 # Core libraries
@@ -73,11 +73,15 @@ reqwest = { version = "0.13.2", features = ["blocking", "json"] }
 subtle = "2.6.1"
 
 # Sigstore
-sigstore-types = "0.6.5"
-sigstore-rekor = { version = "0.6.5", default-features = false, features = ["rustls"] }
-sigstore-fulcio = { version = "0.6.5", default-features = false, features = ["rustls"] }
-sigstore-oidc = { version = "0.6.5", default-features = false, features = ["rustls"] }
-sigstore-crypto = "0.6.5"
+# verification
+sigstore-verify = "0.18.0"
+sigstore-trust-root = "0.18.0"
+sigstore-types = "0.18.0"
+# storage and signing
+sigstore-rekor = { version = "0.18.0", default-features = false, features = ["rustls"] }
+sigstore-fulcio = { version = "0.18.0", default-features = false, features = ["rustls"] }
+sigstore-oidc = { version = "0.18.0", default-features = false, features = ["rustls"] }
+sigstore-crypto = "0.18.0"
 
 [dev-dependencies]
 tempfile = "3.27.0"
