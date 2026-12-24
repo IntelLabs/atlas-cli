@@ -234,7 +234,6 @@ fn generate_c2pa_claim(config: &ManifestCreationConfig, asset_kind: AssetKind) -
 }
 
 /// Creates a C2PA manifest for a model, dataset, software, or evaluation
-// TODO: Should I make this public?
 fn create_c2pa_manifest(
     config: &ManifestCreationConfig,
     asset_kind: AssetKind,
