@@ -39,7 +39,7 @@ use uuid::Uuid;
 /// # Examples
 ///
 /// ```no_run
-/// use atlas_cli::manifest::common::verify_manifest;
+/// use atlas_cli::manifest::verify::verify_manifest;
 /// use atlas_cli::storage::traits::StorageBackend;
 /// use atlas_cli::storage::filesystem::FilesystemStorage;
 ///
@@ -280,7 +280,7 @@ pub fn verify_manifest_link(
 /// # Examples
 ///
 /// ```
-/// use atlas_cli::manifest::validate_manifest_id;
+/// use atlas_cli::manifest::verify::validate_manifest_id;
 /// use uuid::Uuid;
 ///
 /// // Valid UUID
@@ -372,7 +372,7 @@ pub fn validate_manifest_id(id: &str) -> Result<()> {
 /// # Examples
 ///
 /// ```
-/// use atlas_cli::manifest::ensure_c2pa_urn;
+/// use atlas_cli::manifest::verify::ensure_c2pa_urn;
 /// use uuid::Uuid;
 ///
 /// // UUID gets converted to URN

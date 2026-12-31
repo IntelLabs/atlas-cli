@@ -89,7 +89,7 @@ pub fn create_manifest(config: ManifestCreationConfig, asset_kind: AssetKind) ->
 ///
 /// ```no_run
 /// use atlas_cli::manifest::config::ManifestCreationConfig;
-/// use atlas_cli::manifest::common::create_oms_manifest;
+/// use atlas_cli::manifest::create::create_oms_manifest;
 /// use atlas_common::HashAlgorithm;
 /// use std::path::PathBuf;
 ///
@@ -460,22 +460,6 @@ fn create_c2pa_manifest(
     Ok(manifest)
 }
 
-/// Create a C2PA Ingredient from a path
-fn create_ingredient_from_path(
-    path: &Path,
-    name: &str,
-    asset_type: AssetType,
-    format: String,
-) -> Result<Ingredient> {
-    create_ingredient_from_path_with_algorithm(
-        path,
-        name,
-        asset_type,
-        format,
-        &HashAlgorithm::Sha384,
-    )
-}
-
 /// Create a C2PA Ingredient from a path with a specified hash algorithm
 fn create_ingredient_from_path_with_algorithm(
     path: &Path,
@@ -673,7 +657,7 @@ mod tests {
             .write(true)
             .create_new(true) // Ensure if file already exists that we do not overwrite it
             .open(&asset_path)?;
-        let _temp_path = TempPath::from_path(asset_path); // Ensure the file is deleted after the test
+        let _temp_path = TempPath::try_from_path(asset_path)?; // Ensure the file is deleted after the test
         let result = create_oms_manifest(config);
         assert!(
             result.is_ok(),

@@ -51,7 +51,7 @@ pub enum ManifestFormat {
 /// # Examples
 ///
 /// ```no_run
-/// use atlas_cli::manifest::common::{AssetKind, list_manifests};
+/// use atlas_cli::manifest::{AssetKind, list_manifests};
 /// use atlas_cli::storage::traits::StorageBackend;
 /// use atlas_cli::storage::filesystem::FilesystemStorage;
 ///

@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// # Examples
 ///
 /// ```no_run
-/// use atlas_cli::storage::traits::ArtifactLocation;
+/// use atlas_cli::storage::artifact_location::ArtifactLocation;
 /// use std::path::PathBuf;
 ///
 /// // Create from a file path
@@ -23,7 +23,7 @@ use std::path::PathBuf;
 /// ```
 ///
 /// ```
-/// use atlas_cli::storage::traits::ArtifactLocation;
+/// use atlas_cli::storage::artifact_location::ArtifactLocation;
 /// use std::path::PathBuf;
 ///
 /// // Create manually
