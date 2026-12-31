@@ -382,7 +382,7 @@ pub fn make_run_details_v1(
 /// use protobuf::well_known_types::struct_::Struct;
 /// use in_toto_attestation::to_struct;
 /// # use atlas_cli::error::Result;
-/// # use atlas_c2pa_lib::cose::HashAlgorithm;
+/// # use atlas_common::HashAlgorithm;
 /// # use std::path::PathBuf;
 /// # use in_toto_attestation::v1::resource_descriptor::ResourceDescriptor;
 ///

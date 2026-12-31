@@ -7,7 +7,7 @@
 //!
 //! ## Supported Hash Algorithms
 //!
-//! The trait supports various hash algorithms through the `atlas_c2pa_lib::cose::HashAlgorithm`
+//! The trait supports various hash algorithms through the `atlas_common::HashAlgorithm`
 //! enum, including:
 //! - SHA-256
 //! - SHA-384
@@ -20,7 +20,7 @@
 //! ```
 //! use atlas_cli::signing::signable::Signable;
 //! use atlas_cli::error::Result;
-//! use atlas_c2pa_lib::cose::HashAlgorithm;
+//! use atlas_common::HashAlgorithm;
 //! use std::path::PathBuf;
 //!
 //! struct MyDocument {
@@ -45,7 +45,7 @@
 //! ```no_run
 //! use atlas_cli::in_toto::dsse::Envelope;
 //! use atlas_cli::signing::signable::Signable;
-//! use atlas_c2pa_lib::cose::HashAlgorithm;
+//! use atlas_common::HashAlgorithm;
 //! use std::path::PathBuf;
 //!
 //! let mut envelope = Envelope::new(&b"data".to_vec(), "text/plain".to_string());
@@ -59,7 +59,7 @@
 
 use crate::error::Result;
 
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use std::path::PathBuf;
 
 /// A trait for types that can be cryptographically signed.
@@ -93,7 +93,7 @@ use std::path::PathBuf;
 /// ```no_run
 /// use atlas_cli::signing::signable::Signable;
 /// use atlas_cli::error::Result;
-/// use atlas_c2pa_lib::cose::HashAlgorithm;
+/// use atlas_common::HashAlgorithm;
 /// use std::path::PathBuf;
 ///
 /// struct SignableDocument {
@@ -124,7 +124,7 @@ use std::path::PathBuf;
 ///
 /// ```no_run
 /// use atlas_cli::signing::signable::Signable;
-/// use atlas_c2pa_lib::cose::HashAlgorithm;
+/// use atlas_common::HashAlgorithm;
 /// use std::path::PathBuf;
 /// # use atlas_cli::in_toto::dsse::Envelope;
 ///
@@ -168,7 +168,7 @@ pub trait Signable {
     /// ```no_run
     /// use atlas_cli::in_toto::dsse::Envelope;
     /// use atlas_cli::signing::signable::Signable;
-    /// use atlas_c2pa_lib::cose::HashAlgorithm;
+    /// use atlas_common::HashAlgorithm;
     /// use std::path::PathBuf;
     ///
     /// let mut envelope = Envelope::new(&b"payload data".to_vec(), "application/json".to_string());
@@ -189,7 +189,7 @@ pub trait Signable {
     /// ```no_run
     /// use atlas_cli::in_toto::dsse::Envelope;
     /// use atlas_cli::signing::signable::Signable;
-    /// use atlas_c2pa_lib::cose::HashAlgorithm;
+    /// use atlas_common::HashAlgorithm;
     /// use std::path::PathBuf;
     ///
     /// let mut envelope = Envelope::new(&b"data".to_vec(), "text/plain".to_string());

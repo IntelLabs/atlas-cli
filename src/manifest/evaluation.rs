@@ -1,13 +1,16 @@
 use crate::error::{Error, Result};
-use crate::manifest::common::{self, AssetKind, list_manifests, verify_manifest};
 use crate::manifest::config::ManifestCreationConfig;
+use crate::manifest::create::create_manifest;
+use crate::manifest::verify::verify_manifest;
+use crate::manifest::{AssetKind, list_manifests};
 use crate::manifest::{determine_manifest_type, manifest_type_to_str};
 use crate::storage::traits::StorageBackend;
 use atlas_c2pa_lib::assertion::Assertion;
+use atlas_c2pa_lib::manifest::Manifest;
 use std::collections::HashMap;
 
 /// Create a new evaluation result manifest using the standard configuration
-pub fn create_manifest(
+pub fn create_evaluation_manifest(
     mut config: ManifestCreationConfig,
     model_id: String,
     dataset_id: String,
@@ -58,7 +61,7 @@ pub fn create_manifest(
     }));
 
     // Call the common implementation with AssetKind::Evaluation
-    common::create_manifest(config, AssetKind::Evaluation)
+    create_manifest(config, AssetKind::Evaluation)
 }
 
 /// List evaluation manifests from storage
@@ -72,7 +75,7 @@ pub fn verify_evaluation_manifest(id: &str, storage: &dyn StorageBackend) -> Res
     verify_manifest(id, storage)?;
 
     // Additional verification specific to evaluation manifests
-    let manifest = storage.retrieve_manifest(id)?;
+    let manifest = storage.retrieve_manifest(id)?.get_standalone()?;
 
     // Verify that it's an evaluation manifest
     if !is_evaluation_manifest(&manifest) {
@@ -85,7 +88,9 @@ pub fn verify_evaluation_manifest(id: &str, storage: &dyn StorageBackend) -> Res
 
     for cross_ref in &manifest.cross_references {
         match storage.retrieve_manifest(&cross_ref.manifest_url) {
-            Ok(ref_manifest) => {
+            Ok(metadata) => {
+                let ref_manifest: Manifest = metadata.get_standalone()?;
+
                 if manifest_type_to_str(&determine_manifest_type(&ref_manifest)) == "Model" {
                     found_model = true;
                 }

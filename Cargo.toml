@@ -33,10 +33,11 @@ yaml = []
 with-tdx = ["tdx_workload_attestation/host-gcp-tdx"]
 
 [dependencies]
+atlas-common = { version = "0.1.2" }
 atlas-c2pa-lib = { version = "0.1.2" }
 
 # Attestations
-tdx_workload_attestation = { version = "0.1.0", default-features = false }
+tdx_workload_attestation = { version = "0.3.0", default-features = false }
 in_toto_attestation = { version = "0.1.0" }
 
 # Core libraries
@@ -45,14 +46,12 @@ chrono = "0.4.44"  # For timestamp generation in mock attestation reports
 env_logger = "0.11"
 hex = "0.4"
 indicatif = "0.18"
-lazy_static = "1.4"
 log = "0.4"
 openssl = "0.10.76"
 sha2 = "0.11"
 thiserror = "2.0.18"
 time = { version = "0.3", features = ["serde"] }
 uuid = { version = "1.23", features = ["v4"] }
-walkdir = "2.4"
 zeroize = { version = "1.8", features = ["derive"] }
 
 # CLI and async/runtime

@@ -7,7 +7,6 @@ use super::commands::{
 use crate::cc_attestation;
 use crate::manifest;
 use crate::manifest::config::ManifestCreationConfig;
-use crate::manifest::dataset::list_dataset_manifests;
 use crate::slsa;
 use crate::storage::database::DatabaseStorage;
 use crate::storage::filesystem::FilesystemStorage;
@@ -98,7 +97,7 @@ pub fn handle_dataset_command(cmd: DatasetCommands) -> Result<()> {
                 custom_fields: None,
             };
 
-            manifest::create_dataset_manifest(config)
+            manifest::create::create_dataset_manifest(config)
         }
         DatasetCommands::List {
             storage_type,
@@ -111,7 +110,7 @@ pub fn handle_dataset_command(cmd: DatasetCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            list_dataset_manifests(storage.as_ref())
+            manifest::list_manifests(storage.as_ref(), Some(manifest::AssetKind::Evaluation))
         }
         DatasetCommands::Verify {
             id,
@@ -125,7 +124,7 @@ pub fn handle_dataset_command(cmd: DatasetCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::verify_dataset_manifest(&id, storage.as_ref())
+            manifest::verify::verify_manifest(&id, storage.as_ref())
         }
     }
 }
@@ -194,9 +193,9 @@ pub fn handle_model_command(cmd: ModelCommands) -> Result<()> {
                 custom_fields: None,
             };
 
-            match format.as_str() {
-                "standalone" => manifest::create_model_manifest(config),
-                "oms" => manifest::common::create_oms_manifest(config),
+            match format.to_lowercase().as_str() {
+                "standalone" => manifest::create::create_model_manifest(config),
+                "oms" => manifest::create::create_oms_manifest(config),
                 _ => {
                     return Err(Error::InitializationError(
                         "Unsupported output format".to_string(),
@@ -214,8 +213,7 @@ pub fn handle_model_command(cmd: ModelCommands) -> Result<()> {
                 "local-fs" => Box::new(FilesystemStorage::new(storage_url.as_str())?),
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
-
-            manifest::list_model_manifest(storage.as_ref())
+            manifest::list_manifests(storage.as_ref(), Some(manifest::AssetKind::Model))
         }
         ModelCommands::Verify {
             id,
@@ -229,7 +227,7 @@ pub fn handle_model_command(cmd: ModelCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::verify_model_manifest(&id, storage.as_ref())
+            manifest::verify::verify_manifest(&id, storage.as_ref())
         }
         ModelCommands::LinkDataset {
             model_id,
@@ -245,7 +243,7 @@ pub fn handle_model_command(cmd: ModelCommands) -> Result<()> {
             };
 
             let updated_manifest =
-                manifest::linking::link_dataset_to_model(&model_id, &dataset_id, storage.as_ref())?;
+                manifest::link::link_dataset_to_model(&model_id, &dataset_id, storage.as_ref())?;
 
             println!("Successfully linked dataset {dataset_id} to model {model_id}");
             println!("Updated manifest ID: {}", updated_manifest.instance_id);
@@ -270,7 +268,7 @@ pub fn handle_manifest_command(cmd: ManifestCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::link_manifests(&source, &target, &*storage)
+            manifest::link::link_manifests(&source, &target, &*storage)
         }
         ManifestCommands::Show {
             id,
@@ -298,7 +296,7 @@ pub fn handle_manifest_command(cmd: ManifestCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::validate_linked_manifests(&id, &*storage)
+            manifest::verify::validate_linked_manifests(&id, &*storage)
         }
         ManifestCommands::VerifyLink {
             source,
@@ -313,7 +311,7 @@ pub fn handle_manifest_command(cmd: ManifestCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            let result = manifest::verify_manifest_link(&source, &target, &*storage)?;
+            let result = manifest::verify::verify_manifest_link(&source, &target, &*storage)?;
             if result {
                 println!("Link verification successful");
                 Ok(())
@@ -336,7 +334,7 @@ pub fn handle_manifest_command(cmd: ManifestCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::export_provenance(
+            manifest::provenance_graph::export_provenance(
                 &id,
                 &*storage,
                 encoding.as_str(),
@@ -409,7 +407,7 @@ pub fn handle_evaluation_command(cmd: EvaluationCommands) -> Result<()> {
                 custom_fields: None,
             };
 
-            manifest::evaluation::create_manifest(config, model_id, dataset_id, metrics)
+            manifest::evaluation::create_evaluation_manifest(config, model_id, dataset_id, metrics)
         }
         EvaluationCommands::List {
             storage_type,
@@ -534,7 +532,7 @@ pub fn handle_software_command(cmd: SoftwareCommands) -> Result<()> {
                 custom_fields: None,
             };
 
-            manifest::software::create_manifest(config, software_type, version)
+            manifest::create::create_software_manifest(config, software_type, version)
         }
         SoftwareCommands::List {
             storage_type,
@@ -547,7 +545,7 @@ pub fn handle_software_command(cmd: SoftwareCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::software::list_software_manifests(storage.as_ref())
+            manifest::list_manifests(storage.as_ref(), Some(manifest::AssetKind::Software))
         }
         SoftwareCommands::Verify {
             id,
@@ -561,7 +559,7 @@ pub fn handle_software_command(cmd: SoftwareCommands) -> Result<()> {
                 _ => return Err(Error::Validation("Invalid storage type".to_string())),
             };
 
-            manifest::software::verify_software_manifest(&id, storage.as_ref())
+            manifest::verify::verify_manifest(&id, storage.as_ref())
         }
         SoftwareCommands::LinkModel {
             software_id,
@@ -577,7 +575,7 @@ pub fn handle_software_command(cmd: SoftwareCommands) -> Result<()> {
             };
 
             // Link software to model
-            manifest::link_manifests(&model_id, &software_id, storage.as_ref())
+            manifest::link::link_manifests(&model_id, &software_id, storage.as_ref())
         }
         SoftwareCommands::LinkDataset {
             software_id,
@@ -593,7 +591,7 @@ pub fn handle_software_command(cmd: SoftwareCommands) -> Result<()> {
             };
 
             // Link software to dataset
-            manifest::link_manifests(&dataset_id, &software_id, storage.as_ref())
+            manifest::link::link_manifests(&dataset_id, &software_id, storage.as_ref())
         }
     }
 }

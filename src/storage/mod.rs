@@ -1,3 +1,4 @@
+pub mod artifact_location;
 pub mod config;
 pub mod database;
 pub mod filesystem;

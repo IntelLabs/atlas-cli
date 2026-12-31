@@ -9,11 +9,11 @@ pub enum HashAlgorithmChoice {
 }
 
 impl HashAlgorithmChoice {
-    pub fn to_cose_algorithm(&self) -> atlas_c2pa_lib::cose::HashAlgorithm {
+    pub fn to_cose_algorithm(&self) -> atlas_common::HashAlgorithm {
         match self {
-            HashAlgorithmChoice::Sha256 => atlas_c2pa_lib::cose::HashAlgorithm::Sha256,
-            HashAlgorithmChoice::Sha384 => atlas_c2pa_lib::cose::HashAlgorithm::Sha384,
-            HashAlgorithmChoice::Sha512 => atlas_c2pa_lib::cose::HashAlgorithm::Sha512,
+            HashAlgorithmChoice::Sha256 => atlas_common::HashAlgorithm::Sha256,
+            HashAlgorithmChoice::Sha384 => atlas_common::HashAlgorithm::Sha384,
+            HashAlgorithmChoice::Sha512 => atlas_common::HashAlgorithm::Sha512,
         }
     }
 }

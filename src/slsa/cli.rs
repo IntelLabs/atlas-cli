@@ -15,7 +15,7 @@
 //!
 //! ```no_run
 //! use atlas_cli::slsa::cli::generate_build_provenance;
-//! use atlas_c2pa_lib::cose::HashAlgorithm;
+//! use atlas_common::HashAlgorithm;
 //! use std::path::PathBuf;
 //!
 //! // Generate Atlas CLI build provenance for a Rust project
@@ -43,7 +43,7 @@ use crate::in_toto;
 use crate::slsa;
 use crate::storage::traits::StorageBackend;
 
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use in_toto_attestation::to_struct;
 use in_toto_attestation::v1::resource_descriptor::ResourceDescriptor;
 use protobuf::well_known_types::struct_::{ListValue, Struct, Value};

@@ -1,17 +1,17 @@
 use super::common::MockStorageBackend;
-use crate::error::Result;
-use crate::hash::{calculate_file_hash, calculate_file_hash_with_algorithm};
-use crate::manifest::{common::AssetKind, dataset, model};
+use crate::error::{Error, Result};
+use crate::manifest::{AssetKind, verify::verify_manifest};
 use crate::utils::safe_create_file;
 use atlas_c2pa_lib::assertion::{
     Action, ActionAssertion, Assertion, Author, CreativeWorkAssertion,
 };
 use atlas_c2pa_lib::asset_type::AssetType;
 use atlas_c2pa_lib::claim::ClaimV2;
-use atlas_c2pa_lib::cose::HashAlgorithm;
 use atlas_c2pa_lib::datetime_wrapper::OffsetDateTimeWrapper;
 use atlas_c2pa_lib::ingredient::{Ingredient, IngredientData};
 use atlas_c2pa_lib::manifest::Manifest;
+use atlas_common::HashAlgorithm;
+use atlas_common::hash::{calculate_file_hash, calculate_file_hash_with_algorithm};
 use std::io::Write;
 use tempfile::tempdir;
 use time::OffsetDateTime;
@@ -52,7 +52,7 @@ fn test_dataset_verification() -> Result<()> {
 
     // First verification should succeed
     assert!(
-        dataset::verify_dataset_manifest(&manifest_id, &storage).is_ok(),
+        verify_manifest(&manifest_id, &storage).is_ok(),
         "Initial verification should succeed"
     );
 
@@ -64,7 +64,7 @@ fn test_dataset_verification() -> Result<()> {
 
     // Verification should fail after modification
     assert!(
-        dataset::verify_dataset_manifest(&manifest_id, &storage).is_err(),
+        verify_manifest(&manifest_id, &storage).is_err(),
         "Verification should fail after file modification"
     );
 
@@ -106,7 +106,7 @@ fn test_model_verification() -> Result<()> {
 
     // First verification should succeed
     assert!(
-        model::verify_model_manifest(&manifest_id, &storage).is_ok(),
+        verify_manifest(&manifest_id, &storage).is_ok(),
         "Initial verification should succeed"
     );
 
@@ -118,7 +118,7 @@ fn test_model_verification() -> Result<()> {
 
     // Verification should fail after modification
     assert!(
-        model::verify_model_manifest(&manifest_id, &storage).is_err(),
+        verify_manifest(&manifest_id, &storage).is_err(),
         "Verification should fail after file modification"
     );
 
@@ -148,7 +148,7 @@ fn test_non_file_url_ingredient_is_rejected() -> Result<()> {
     let storage = MockStorageBackend::new(manifest);
 
     assert!(
-        model::verify_model_manifest(&manifest_id, &storage).is_err(),
+        verify_manifest(&manifest_id, &storage).is_err(),
         "Ingredient with a non-file:// URL must fail verification, not be skipped"
     );
 
@@ -185,7 +185,7 @@ fn test_missing_file_ingredient_is_rejected() -> Result<()> {
     std::fs::remove_file(&model_path)?;
 
     assert!(
-        model::verify_model_manifest(&manifest_id, &storage).is_err(),
+        verify_manifest(&manifest_id, &storage).is_err(),
         "Ingredient whose file is missing must fail verification"
     );
 
@@ -206,7 +206,8 @@ fn test_verification_honors_sha256_ingredient_hash() -> Result<()> {
     let manifest_id = format!("test_manifest_{}", Uuid::new_v4());
     let ingredient = create_test_ingredient_with_url(
         &format!("file://{}", model_path.to_string_lossy()),
-        &calculate_file_hash_with_algorithm(&model_path, &HashAlgorithm::Sha256)?,
+        &calculate_file_hash_with_algorithm(&model_path, &HashAlgorithm::Sha256)
+            .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?,
         "sha256",
         "Sha256 Model",
         AssetType::ModelOnnx,
@@ -222,7 +223,7 @@ fn test_verification_honors_sha256_ingredient_hash() -> Result<()> {
     let storage = MockStorageBackend::new(manifest);
 
     assert!(
-        model::verify_model_manifest(&manifest_id, &storage).is_ok(),
+        verify_manifest(&manifest_id, &storage).is_ok(),
         "A manifest created with --hash-alg sha256 must verify successfully"
     );
 
@@ -233,7 +234,7 @@ fn test_verification_honors_sha256_ingredient_hash() -> Result<()> {
     }
 
     assert!(
-        model::verify_model_manifest(&manifest_id, &storage).is_err(),
+        verify_manifest(&manifest_id, &storage).is_err(),
         "Verification should fail after file modification"
     );
 
@@ -274,7 +275,8 @@ fn create_test_ingredient_internal(
     format: &str,
 ) -> Result<Ingredient> {
     let url = format!("file://{}", path.to_string_lossy());
-    let hash = calculate_file_hash(path)?;
+    let hash = calculate_file_hash(path)
+        .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
 
     Ok(Ingredient {
         title: title.to_string(),
@@ -433,7 +435,7 @@ fn test_cross_reference_verification() -> Result<()> {
 
     // Verification should succeed with proper cross-reference
     assert!(
-        model::verify_model_manifest(&model_id, &storage).is_ok(),
+        verify_manifest(&model_id, &storage).is_ok(),
         "Verification should succeed with valid cross-reference"
     );
 
@@ -444,7 +446,7 @@ fn test_cross_reference_verification() -> Result<()> {
 
     // Verification should now fail due to cross-reference hash mismatch
     assert!(
-        model::verify_model_manifest(&model_id, &storage).is_err(),
+        verify_manifest(&model_id, &storage).is_err(),
         "Verification should fail with invalid cross-reference hash"
     );
 
@@ -594,7 +596,9 @@ fn test_evaluation_with_both_conditions() -> Result<()> {
 
     // Print info about stored manifests for debugging
     println!("\n=== DATASET MANIFEST ===");
-    if let Ok(dataset) = storage.retrieve_manifest(&dataset_id) {
+    if let Ok(metadata) = storage.retrieve_manifest(&dataset_id) {
+        let dataset: Manifest = metadata.get_standalone()?;
+
         println!("Dataset ID: {}", dataset.instance_id);
 
         // Verify that the dataset has AssetType::Dataset
@@ -665,7 +669,8 @@ fn test_evaluation_with_both_conditions() -> Result<()> {
     let mut cross_references = Vec::new();
 
     // Add model cross-reference
-    if let Ok(model_manifest) = storage.retrieve_manifest(&model_id) {
+    if let Ok(metadata) = storage.retrieve_manifest(&model_id) {
+        let model_manifest: Manifest = metadata.get_standalone()?;
         let model_json = serde_json::to_string(&model_manifest)
             .map_err(|e| crate::error::Error::Serialization(e.to_string()))?;
         let model_hash = hex::encode(Sha256::digest(model_json.as_bytes()));
@@ -678,7 +683,8 @@ fn test_evaluation_with_both_conditions() -> Result<()> {
     }
 
     // Add dataset cross-reference
-    if let Ok(dataset_manifest) = storage.retrieve_manifest(&dataset_id) {
+    if let Ok(metadata) = storage.retrieve_manifest(&dataset_id) {
+        let dataset_manifest: Manifest = metadata.get_standalone()?;
         let dataset_json = serde_json::to_string(&dataset_manifest)
             .map_err(|e| crate::error::Error::Serialization(e.to_string()))?;
         let dataset_hash = hex::encode(Sha256::digest(dataset_json.as_bytes()));

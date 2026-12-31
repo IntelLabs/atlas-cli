@@ -31,7 +31,7 @@
 //!
 //! ```no_run
 //! use atlas_cli::slsa::cli::generate_build_provenance;
-//! use atlas_c2pa_lib::cose::HashAlgorithm;
+//! use atlas_common::HashAlgorithm;
 //! use std::path::PathBuf;
 //!
 //! // Generate SLSA build provenance for compiled artifacts
