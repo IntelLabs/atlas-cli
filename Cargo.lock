@@ -162,7 +162,7 @@ name = "atlas-cli"
 version = "0.3.0"
 dependencies = [
  "atlas-c2pa-lib",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "clap",
  "env_logger",
