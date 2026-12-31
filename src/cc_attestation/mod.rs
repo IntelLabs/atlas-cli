@@ -61,7 +61,8 @@ pub fn verify_launch_endorsement(host_platform: &str) -> Result<bool> {
             // Get the launch measurement for the current platform
             let measurement =
                 get_launch_measurement().map_err(|e| Error::CCAttestationError(e.to_string()))?;
-            let gcp_host = GcpTdxHost::new(&measurement);
+            let gcp_host = GcpTdxHost::new(&measurement)
+                .map_err(|e| Error::CCAttestationError(e.to_string()))?;
             Ok(gcp_host
                 .verify_launch_endorsement()
                 .map_err(|e| Error::CCAttestationError(e.to_string()))?)
