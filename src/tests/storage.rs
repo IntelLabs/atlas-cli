@@ -3,11 +3,12 @@ use crate::cli::commands::DatasetCommands;
 use crate::cli::handlers::handle_dataset_command;
 use crate::error::Result;
 use crate::storage::filesystem::FilesystemStorage;
-use crate::storage::traits::ArtifactLocation;
+use crate::storage::artifact_location::ArtifactLocation;
 use crate::storage::traits::StorageBackend;
 use crate::utils::safe_create_file;
 use atlas_c2pa_lib::datetime_wrapper::OffsetDateTimeWrapper;
 use atlas_c2pa_lib::manifest::Manifest;
+use crate::manifest::ManifestFormat;
 use sha2::Digest;
 use std::fs;
 use std::io::Write;
@@ -60,7 +61,7 @@ fn test_mock_storage() -> Result<()> {
     let storage = MockStorageBackend::new(manifest.clone());
 
     // Test retrieval
-    let retrieved = storage.retrieve_manifest(&manifest_id)?;
+    let retrieved: Manifest = storage.retrieve_manifest(&manifest_id)?.get_standalone()?;
     assert_eq!(retrieved.instance_id, manifest_id);
 
     // Test list
@@ -101,12 +102,12 @@ fn test_filesystem_storage() -> Result<()> {
     };
 
     // Store the manifest
-    let stored_id = fs_storage.store_manifest(&manifest)?;
+    let stored_id = fs_storage.store_manifest(&ManifestFormat::Standalone(manifest.clone()))?;
     println!("Stored manifest with ID: {stored_id}");
     assert_eq!(stored_id, manifest_id);
 
     // Retrieve the manifest
-    let retrieved = fs_storage.retrieve_manifest(&manifest_id)?;
+    let retrieved: Manifest = fs_storage.retrieve_manifest(&manifest_id)?.get_standalone()?;
     println!("Retrieved manifest with title: {}", retrieved.title);
     assert_eq!(retrieved.instance_id, manifest_id);
     assert_eq!(retrieved.title, "Test Filesystem Storage");
@@ -154,7 +155,7 @@ fn test_filesystem_storage_extended() -> Result<()> {
     };
 
     // Store the manifest
-    fs_storage.store_manifest(&manifest)?;
+    fs_storage.store_manifest(&ManifestFormat::Standalone(manifest.clone()))?;
 
     // Test manifest_exists functionality
     assert!(
@@ -245,8 +246,8 @@ fn test_filesystem_storage_linking() -> Result<()> {
     };
 
     // Store both manifests
-    fs_storage.store_manifest(&dataset_manifest)?;
-    fs_storage.store_manifest(&model_manifest)?;
+    fs_storage.store_manifest(&ManifestFormat::Standalone(dataset_manifest.clone()))?;
+    fs_storage.store_manifest(&&ManifestFormat::Standalone(model_manifest.clone()))?;
     println!("Stored both manifests");
 
     // Create a cross-reference from model to dataset
@@ -264,11 +265,11 @@ fn test_filesystem_storage_linking() -> Result<()> {
     println!("Added cross-reference from model to dataset");
 
     // Update model manifest in storage
-    fs_storage.store_manifest(&model_manifest)?;
+    fs_storage.store_manifest(&ManifestFormat::Standalone(model_manifest.clone()))?;
     println!("Updated model manifest with cross-reference");
 
     // Retrieve the model manifest and verify cross-reference
-    let retrieved_model = fs_storage.retrieve_manifest(&model_id)?;
+    let retrieved_model: Manifest = fs_storage.retrieve_manifest(&model_id)?.get_standalone()?;
 
     assert!(
         !retrieved_model.cross_references.is_empty(),
@@ -282,7 +283,7 @@ fn test_filesystem_storage_linking() -> Result<()> {
     println!("Verified cross-reference exists in retrieved model manifest");
 
     // Verify cross-reference hash by retrieving dataset
-    let retrieved_dataset = fs_storage.retrieve_manifest(&dataset_id)?;
+    let retrieved_dataset: Manifest = fs_storage.retrieve_manifest(&dataset_id)?.get_standalone()?;
     let retrieved_dataset_json = serde_json::to_string(&retrieved_dataset)?;
     let calculated_hash = hex::encode(sha2::Sha256::digest(retrieved_dataset_json.as_bytes()));
 
@@ -298,7 +299,7 @@ fn test_filesystem_storage_linking() -> Result<()> {
     fs_storage.delete_manifest(&dataset_id)?;
     println!("Deleted dataset manifest");
 
-    let final_model = fs_storage.retrieve_manifest(&model_id)?;
+    let final_model: Manifest = fs_storage.retrieve_manifest(&model_id)?.get_standalone()?;
     assert!(
         !final_model.cross_references.is_empty(),
         "Model should still have cross-reference even after dataset deletion"

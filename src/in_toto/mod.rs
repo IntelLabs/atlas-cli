@@ -15,7 +15,7 @@
 //!
 //! ```no_run
 //! use atlas_cli::in_toto::{make_minimal_resource_descriptor, generate_signed_statement_v1};
-//! use atlas_c2pa_lib::cose::HashAlgorithm;
+//! use atlas_common::HashAlgorithm;
 //! use protobuf::well_known_types::struct_::Struct;
 //! use std::path::PathBuf;
 //!
@@ -38,10 +38,10 @@
 //! ```
 
 use crate::error::{Error, Result};
-use crate::hash;
+use atlas_common::hash;
 use crate::signing::signable::Signable;
 
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use in_toto_attestation::generate_statement_v1;
 use in_toto_attestation::v1::resource_descriptor::ResourceDescriptor;
 use protobuf::well_known_types::struct_::Struct;
@@ -161,7 +161,7 @@ pub fn make_minimal_resource_descriptor(name: &str, alg: &str, digest: &str) -> 
 ///
 /// ```no_run
 /// use atlas_cli::in_toto::generate_file_resource_descriptor_from_path;
-/// use atlas_c2pa_lib::cose::HashAlgorithm;
+/// use atlas_common::HashAlgorithm;
 /// use std::path::Path;
 ///
 /// let path = Path::new("test_file.txt");
@@ -177,7 +177,8 @@ pub fn generate_file_resource_descriptor_from_path(
     path: &Path,
     algorithm: &HashAlgorithm,
 ) -> Result<ResourceDescriptor> {
-    let file_hash = hash::calculate_file_hash_with_algorithm(path, algorithm)?;
+    let file_hash = hash::calculate_file_hash_with_algorithm(path, algorithm)
+	.map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
 
     let digest_set = HashMap::from([(algorithm.as_str().to_string(), file_hash.to_string())]);
 
@@ -219,7 +220,7 @@ pub fn generate_file_resource_descriptor_from_path(
 ///
 /// ```no_run
 /// use atlas_cli::in_toto::{generate_signed_statement_v1, make_minimal_resource_descriptor};
-/// use atlas_c2pa_lib::cose::HashAlgorithm;
+/// use atlas_common::HashAlgorithm;
 /// use protobuf::well_known_types::struct_::Struct;
 /// use std::path::PathBuf;
 ///

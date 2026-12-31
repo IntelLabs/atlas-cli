@@ -4,6 +4,7 @@ use atlas_c2pa_lib::assertion::Assertion;
 use atlas_c2pa_lib::asset_type::AssetType;
 use atlas_c2pa_lib::manifest::Manifest;
 use std::path::Path;
+use uuid::Uuid;
 
 pub fn determine_model_type(path: &Path) -> Result<AssetType> {
     match path.extension().and_then(|ext| ext.to_str()) {
@@ -349,6 +350,36 @@ pub fn parse_manifest_type(type_str: &str) -> ManifestType {
         "software" => ManifestType::Software,
         _ => ManifestType::Model, // Default to Model for unknown types
     }
+}
+
+/// Extract UUID from a C2PA URN
+///
+/// # Examples
+///
+/// ```
+/// use atlas_cli::manifest::extract_uuid_from_urn;
+/// use uuid::Uuid;
+///
+/// let uuid = Uuid::new_v4();
+/// let urn = format!("urn:c2pa:{}", uuid);
+///
+/// let extracted = extract_uuid_from_urn(&urn).unwrap();
+/// assert_eq!(extracted, uuid);
+///
+/// // Invalid URN format
+/// assert!(extract_uuid_from_urn("invalid:urn").is_err());
+/// ```
+pub fn extract_uuid_from_urn(urn: &str) -> Result<Uuid> {
+    let parts: Vec<&str> = urn.split(':').collect();
+
+    if parts.len() < 3 || parts[0] != "urn" || parts[1] != "c2pa" {
+        return Err(Error::Validation(format!(
+            "Invalid C2PA URN format: '{urn}'"
+        )));
+    }
+
+    Uuid::parse_str(parts[2])
+        .map_err(|e| Error::Validation(format!("Invalid UUID in C2PA URN '{urn}': {e}")))
 }
 
 #[cfg(test)]

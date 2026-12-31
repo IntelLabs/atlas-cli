@@ -1,5 +1,5 @@
 use crate::storage::traits::StorageBackend;
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use std::path::PathBuf;
 
 pub struct ManifestCreationConfig {

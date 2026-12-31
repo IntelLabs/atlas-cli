@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::manifest::utils::{determine_manifest_type, manifest_type_to_string};
+use crate::manifest::{ManifestFormat, determine_manifest_type, manifest_type_to_string};
 use crate::storage::traits::{ManifestMetadata, ManifestType, StorageBackend};
 use atlas_c2pa_lib::manifest::Manifest;
 use reqwest::blocking::Client;
@@ -69,7 +69,13 @@ impl StorageBackend for DatabaseStorage {
         self.base_url.clone()
     }
 
-    fn store_manifest(&self, manifest: &Manifest) -> Result<String> {
+    fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
+	if !metadata.is_standalone() {
+	    return Err(Error::Storage("Only Standalone manifest format is supported for database storage".to_string()));
+	}
+
+	let manifest = metadata.get_standalone()?;
+
         // Check if this ID already exists
         let existing = self
             .client
@@ -139,7 +145,7 @@ impl StorageBackend for DatabaseStorage {
             updated_manifest.instance_id = versioned_id.clone();
 
             // Store the manifest with the versioned ID
-            let manifest_type = manifest_type_to_string(&determine_manifest_type(manifest));
+            let manifest_type = manifest_type_to_string(&determine_manifest_type(&manifest));
 
             let stored_manifest = StoredManifest {
                 _id: None,
@@ -159,13 +165,13 @@ impl StorageBackend for DatabaseStorage {
             Ok(versioned_id)
         } else {
             // No existing manifest - store normally
-            let manifest_type = manifest_type_to_string(&determine_manifest_type(manifest));
+            let manifest_type = manifest_type_to_string(&determine_manifest_type(&manifest));
 
             let stored_manifest = StoredManifest {
                 _id: None,
                 manifest_id: manifest.instance_id.clone(),
                 manifest_type,
-                manifest: serde_json::to_value(manifest)
+                manifest: serde_json::to_value(&manifest)
                     .map_err(|e| Error::Serialization(e.to_string()))?,
                 created_at: time::OffsetDateTime::now_utc().to_string(),
             };
@@ -180,7 +186,7 @@ impl StorageBackend for DatabaseStorage {
         }
     }
 
-    fn retrieve_manifest(&self, id: &str) -> Result<Manifest> {
+    fn retrieve_manifest(&self, id: &str) -> Result<ManifestFormat> {
         // Parse the ID to find the base UUID part
         let parts: Vec<&str> = id.split(':').collect();
         let uuid_part = if parts.len() >= 3 && parts[0] == "urn" && parts[1] == "c2pa" {
@@ -253,8 +259,10 @@ impl StorageBackend for DatabaseStorage {
             .get("manifest")
             .ok_or_else(|| Error::Storage("Invalid manifest structure".to_string()))?;
 
-        serde_json::from_value(manifest_value.clone())
-            .map_err(|e| Error::Storage(format!("Failed to parse manifest data: {e}")))
+        let manifest: Manifest = serde_json::from_value(manifest_value.clone())
+            .map_err(|e| Error::Storage(format!("Failed to parse manifest data: {e}")))?;
+
+	Ok(ManifestFormat::Standalone(manifest.clone()))
     }
 
     fn list_manifests(&self) -> Result<Vec<ManifestMetadata>> {

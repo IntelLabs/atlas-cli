@@ -1,10 +1,10 @@
 use crate::error::Result;
-use crate::manifest::common::{AssetKind, create_manifest};
+use crate::manifest::{AssetKind, create::create_manifest};
 use crate::manifest::config::ManifestCreationConfig;
 use crate::storage::traits::StorageBackend;
 use crate::tests::common::MockStorageBackend;
 use crate::utils::safe_create_file;
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use std::io::Write;
 use tempfile::tempdir;
 

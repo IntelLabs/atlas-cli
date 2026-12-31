@@ -1,5 +1,5 @@
 use crate::error::{Error, Result};
-use crate::manifest::utils::determine_manifest_type;
+use crate::manifest::{ManifestFormat, determine_manifest_type};
 use crate::storage::traits::{ManifestMetadata, ManifestType, StorageBackend};
 use crate::utils::{safe_create_file, safe_open_file};
 use atlas_c2pa_lib::manifest::Manifest;
@@ -92,12 +92,18 @@ impl StorageBackend for FilesystemStorage {
         "file:///".to_string()
     }
 
-    fn store_manifest(&self, manifest: &Manifest) -> Result<String> {
+    fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
+	if !metadata.is_standalone() {
+	    return Err(Error::Storage("Only Standalone manifest format is supported for local-fs storage".to_string()));
+	}
+
+	let manifest = metadata.get_standalone()?;
+	
         let manifest_id = manifest.instance_id.clone();
         let path = self.manifest_path(&manifest_id);
 
         // Serialize to JSON
-        let json = serde_json::to_string_pretty(manifest)
+        let json = serde_json::to_string_pretty(&manifest)
             .map_err(|e| Error::Serialization(e.to_string()))?;
 
         // Write to file
@@ -112,7 +118,7 @@ impl StorageBackend for FilesystemStorage {
         Ok(manifest_id)
     }
 
-    fn retrieve_manifest(&self, id: &str) -> Result<Manifest> {
+    fn retrieve_manifest(&self, id: &str) -> Result<ManifestFormat> {
         let path = self.manifest_path(id);
 
         if !path.exists() {
@@ -125,8 +131,10 @@ impl StorageBackend for FilesystemStorage {
         file.read_to_string(&mut content)?;
 
         // Deserialize
-        serde_json::from_str(&content)
-            .map_err(|e| Error::Serialization(format!("Failed to parse manifest: {e}")))
+        let manifest: Manifest = serde_json::from_str(&content)
+            .map_err(|e| Error::Serialization(format!("Failed to parse manifest: {e}")))?;
+
+	Ok(ManifestFormat::Standalone(manifest.clone()))
     }
 
     fn list_manifests(&self) -> Result<Vec<ManifestMetadata>> {
@@ -220,7 +228,8 @@ impl FilesystemStorage {
         let mut exported_count = 0;
 
         for metadata in manifests {
-            let manifest = self.retrieve_manifest(&metadata.id)?;
+            let manifest = self.retrieve_manifest(&metadata.id)?.get_standalone()?;
+	    
             let json = serde_json::to_string_pretty(&manifest)
                 .map_err(|e| Error::Serialization(e.to_string()))?;
 
@@ -263,7 +272,7 @@ impl FilesystemStorage {
 
             match serde_json::from_str::<Manifest>(&content) {
                 Ok(manifest) => {
-                    self.store_manifest(&manifest)?;
+                    self.store_manifest(&ManifestFormat::Standalone(manifest))?;
                     imported_count += 1;
                 }
                 Err(e) => {

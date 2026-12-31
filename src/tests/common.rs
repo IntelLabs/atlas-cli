@@ -3,6 +3,7 @@ use crate::storage::traits::{ManifestMetadata, ManifestType, StorageBackend};
 use atlas_c2pa_lib::claim::ClaimV2;
 use atlas_c2pa_lib::datetime_wrapper::OffsetDateTimeWrapper;
 use atlas_c2pa_lib::manifest::Manifest;
+use crate::manifest::ManifestFormat;
 use std::collections::HashMap;
 use std::sync::Mutex;
 use time::OffsetDateTime;
@@ -38,19 +39,27 @@ impl StorageBackend for MockStorageBackend {
         "mock://".to_string()
     }
 
-    fn store_manifest(&self, manifest: &Manifest) -> Result<String> {
+    fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
+	if !metadata.is_standalone() {
+	    return Err(Error::Storage("Only Standalone manifest format is supported for local-fs storage".to_string()));
+	}
+
+	let manifest = metadata.get_standalone()?;
+
         let mut manifests = self.manifests.lock().unwrap();
         let id = manifest.instance_id.clone();
         manifests.insert(id.clone(), manifest.clone());
         Ok(id)
     }
 
-    fn retrieve_manifest(&self, id: &str) -> Result<Manifest> {
+    fn retrieve_manifest(&self, id: &str) -> Result<ManifestFormat> {
         let manifests = self.manifests.lock().unwrap();
-        manifests
+        let manifest = manifests
             .get(id)
             .cloned()
-            .ok_or_else(|| Error::Storage(format!("Manifest not found: {id}")))
+            .ok_or_else(|| Error::Storage(format!("Manifest not found: {id}")))?;
+
+	Ok(ManifestFormat::Standalone(manifest.clone()))
     }
 
     fn list_manifests(&self) -> Result<Vec<ManifestMetadata>> {

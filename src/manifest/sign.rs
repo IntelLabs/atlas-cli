@@ -1,7 +1,7 @@
 use crate::error::{Error, Result};
 use crate::signing;
 use crate::signing::signable::Signable;
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use atlas_c2pa_lib::manifest::Manifest;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;

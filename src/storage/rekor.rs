@@ -1,9 +1,9 @@
 use crate::error::{Error, Result};
 use crate::in_toto::dsse::Envelope;
+use crate::manifest::ManifestFormat;
 use crate::signing::signable::Signable;
 use crate::storage::traits::{ManifestMetadata, StorageBackend};
-use atlas_c2pa_lib::cose::HashAlgorithm;
-use atlas_c2pa_lib::manifest::Manifest;
+use atlas_common::HashAlgorithm;
 use sha2::{Digest, Sha256};
 use sigstore_rekor::body::RekorEntryBody;
 use sigstore_rekor::{DsseEntry, LogEntry, RekorClient};
@@ -173,8 +173,14 @@ impl StorageBackend for RekorStorage {
         self.base_url.clone()
     }
 
-    fn store_manifest(&self, manifest: &Manifest) -> Result<String> {
-        let manifest_json = serde_json::to_vec(manifest)
+    fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
+	if !metadata.is_standalone() {
+	    return Err(Error::Storage("Only Standalone manifest format is supported for rekor storage".to_string()));
+	}
+
+	let manifest = metadata.get_standalone()?;
+	
+        let manifest_json = serde_json::to_vec(&manifest)
             .map_err(|e| Error::Serialization(format!("Failed to serialize manifest: {e}")))?;
 
         let (envelope, cert) = self.resolve_cert_and_sign_envelope(&manifest_json)?;
@@ -187,7 +193,7 @@ impl StorageBackend for RekorStorage {
         Ok(log_entry.uuid.to_string())
     }
 
-    fn retrieve_manifest(&self, _id: &str) -> Result<Manifest> {
+    fn retrieve_manifest(&self, _id: &str) -> Result<ManifestFormat> {
         Err(Error::Storage(
             "Rekor is a transparency log that stores hashes, not full content. \
              Use get_rekor_entry() to retrieve log entry metadata."

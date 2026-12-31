@@ -27,7 +27,7 @@
 //! ```no_run
 //! use atlas_cli::in_toto::dsse::Envelope;
 //! use atlas_cli::signing::signable::Signable;
-//! use atlas_c2pa_lib::cose::HashAlgorithm;
+//! use atlas_common::HashAlgorithm;
 //! use std::path::PathBuf;
 //!
 //! // Create a new envelope with JSON-encoded in-toto payload
@@ -71,7 +71,7 @@ use crate::error::{Error, Result};
 use crate::signing;
 use crate::signing::signable::Signable;
 
-use atlas_c2pa_lib::cose::HashAlgorithm;
+use atlas_common::HashAlgorithm;
 use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
@@ -442,7 +442,7 @@ impl Signable for Envelope {
     /// ```no_run
     /// use atlas_cli::in_toto::dsse::Envelope;
     /// use atlas_cli::signing::signable::Signable;
-    /// use atlas_c2pa_lib::cose::HashAlgorithm;
+    /// use atlas_common::HashAlgorithm;
     /// use std::path::PathBuf;
     ///
     /// let mut envelope = Envelope::new(&vec![1,2,3], "test".to_string());

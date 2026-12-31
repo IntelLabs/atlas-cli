@@ -28,6 +28,7 @@ pub fn format_error(error: &Error) -> String {
         Error::HexDecode(err) => format!("Hex decode error: {err}"),
         Error::CCAttestationError(msg) => format!("CC attestation error: {msg}"),
         Error::Json(err) => format!("JSON error: {err}"),
+	Error::Hash(msg) => format!("Hashing error: {msg}"),
     }
 }
 
