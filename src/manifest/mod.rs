@@ -1,21 +1,22 @@
 use crate::error::{Error, Result};
-use crate::storage::traits::StorageBackend;
 use crate::in_toto::dsse::Envelope;
+use crate::storage::traits::StorageBackend;
 use atlas_c2pa_lib::manifest::Manifest;
-use serde::{Serialize, Deserialize};
+use serde::{Deserialize, Serialize};
 
 pub use utils::{
-    determine_manifest_type, manifest_type_to_str, manifest_type_to_string, parse_manifest_type,extract_uuid_from_urn,
+    determine_manifest_type, extract_uuid_from_urn, manifest_type_to_str, manifest_type_to_string,
+    parse_manifest_type,
 };
 
-pub mod create;
-pub mod link;
-pub mod verify;
-pub mod provenance_graph;
 pub mod config;
+pub mod create;
 pub mod evaluation;
+pub mod link;
+pub mod provenance_graph;
 pub mod sign;
 pub mod utils;
+pub mod verify;
 
 /// Asset type enum to distinguish between models, datasets, software, and evaluations
 pub enum AssetKind {
@@ -207,34 +208,39 @@ pub fn show_manifest(id: &str, storage: &(impl StorageBackend + ?Sized)) -> Resu
 
 impl ManifestFormat {
     pub fn is_standalone(&self) -> bool {
-	match self {
-	    Self::Standalone(_) => true,
-	    _ => false,
-	}
+        match self {
+            Self::Standalone(_) => true,
+            _ => false,
+        }
     }
 
     pub fn is_oms(&self) -> bool {
-	match self {
-	    Self::OMS(_) => true,
-	    _ => false,
-	}
+        match self {
+            Self::OMS(_) => true,
+            _ => false,
+        }
     }
 
     pub fn get_standalone(&self) -> Result<Manifest> {
-	if self.is_standalone() {
-	    if let Self::Standalone(manifest) = self {
-		return Ok(manifest.clone());
-	    }
-	}
-	return Err(Error::Manifest("Could not get Standalone manifest; format is either not Standalone or value is None ".to_string()))
+        if self.is_standalone() {
+            if let Self::Standalone(manifest) = self {
+                return Ok(manifest.clone());
+            }
+        }
+        return Err(Error::Manifest(
+            "Could not get Standalone manifest; format is either not Standalone or value is None "
+                .to_string(),
+        ));
     }
 
     pub fn get_oms_envelope(&self) -> Result<Envelope> {
-	if self.is_oms() {
-	    if let Self::OMS(envelope) = self {
-		return Ok(envelope.clone());
-	    }
-	}
-	return Err(Error::Manifest("Could not get OMS envelope; format is either not OMS or value is None ".to_string()))
+        if self.is_oms() {
+            if let Self::OMS(envelope) = self {
+                return Ok(envelope.clone());
+            }
+        }
+        return Err(Error::Manifest(
+            "Could not get OMS envelope; format is either not OMS or value is None ".to_string(),
+        ));
     }
 }

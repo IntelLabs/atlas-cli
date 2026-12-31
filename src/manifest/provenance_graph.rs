@@ -1,11 +1,11 @@
-use crate::error::{Error, Result};
-use crate::storage::traits::StorageBackend;
-use crate::manifest::{determine_manifest_type,  manifest_type_to_string};
-use std::collections::{HashMap,HashSet};
-use serde::{Deserialize, Serialize};
-use std::io::Write;
-use std::fs::File;
 use crate::cc_attestation::mock::MockReport;
+use crate::error::{Error, Result};
+use crate::manifest::{determine_manifest_type, manifest_type_to_string};
+use crate::storage::traits::StorageBackend;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+use std::fs::File;
+use std::io::Write;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ManifestNode {
@@ -136,9 +136,7 @@ fn build_provenance_graph(
 
     // Retrieve the manifest
     let manifest = match storage.retrieve_manifest(id) {
-        Ok(metadata) => {
-	    metadata.get_standalone()?
-	},
+        Ok(metadata) => metadata.get_standalone()?,
         Err(e) => {
             return Err(Error::Manifest(format!(
                 "Failed to retrieve manifest {id}: {e}"

@@ -174,12 +174,14 @@ impl StorageBackend for RekorStorage {
     }
 
     fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
-	if !metadata.is_standalone() {
-	    return Err(Error::Storage("Only Standalone manifest format is supported for rekor storage".to_string()));
-	}
+        if !metadata.is_standalone() {
+            return Err(Error::Storage(
+                "Only Standalone manifest format is supported for rekor storage".to_string(),
+            ));
+        }
 
-	let manifest = metadata.get_standalone()?;
-	
+        let manifest = metadata.get_standalone()?;
+
         let manifest_json = serde_json::to_vec(&manifest)
             .map_err(|e| Error::Serialization(format!("Failed to serialize manifest: {e}")))?;
 

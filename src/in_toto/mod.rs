@@ -38,8 +38,8 @@
 //! ```
 
 use crate::error::{Error, Result};
-use atlas_common::hash;
 use crate::signing::signable::Signable;
+use atlas_common::hash;
 
 use atlas_common::HashAlgorithm;
 use in_toto_attestation::generate_statement_v1;
@@ -178,7 +178,7 @@ pub fn generate_file_resource_descriptor_from_path(
     algorithm: &HashAlgorithm,
 ) -> Result<ResourceDescriptor> {
     let file_hash = hash::calculate_file_hash_with_algorithm(path, algorithm)
-	.map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
+        .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
 
     let digest_set = HashMap::from([(algorithm.as_str().to_string(), file_hash.to_string())]);
 

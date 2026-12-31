@@ -1,12 +1,12 @@
 use super::common::create_default_claim;
 use crate::in_toto::dsse::Envelope;
+use crate::manifest::ManifestFormat;
 use crate::signing;
 use crate::signing::signable::Signable;
 use crate::storage::rekor::RekorStorage;
-use atlas_common::HashAlgorithm;
 use atlas_c2pa_lib::datetime_wrapper::OffsetDateTimeWrapper;
 use atlas_c2pa_lib::manifest::Manifest;
-use crate::manifest::ManifestFormat;
+use atlas_common::HashAlgorithm;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -115,7 +115,9 @@ fn test_rekor_storage_backend_store_manifest() {
         is_active: true,
     };
 
-    let uuid = storage.store_manifest(&ManifestFormat::Standalone(manifest.clone())).unwrap();
+    let uuid = storage
+        .store_manifest(&ManifestFormat::Standalone(manifest.clone()))
+        .unwrap();
     assert!(!uuid.is_empty());
     println!("Manifest stored in Rekor with UUID: {uuid}");
 
@@ -177,7 +179,9 @@ fn test_rekor_store_and_verify_from_disk() {
     std::fs::write(&manifest_path, &manifest_json).unwrap();
     println!("Manifest saved to: {}", manifest_path.display());
 
-    let uuid = storage.store_manifest(&ManifestFormat::Standalone(manifest.clone())).unwrap();
+    let uuid = storage
+        .store_manifest(&ManifestFormat::Standalone(manifest.clone()))
+        .unwrap();
     println!("Manifest stored in Rekor with UUID: {uuid}");
 
     println!("\n=== To verify, run: ===");

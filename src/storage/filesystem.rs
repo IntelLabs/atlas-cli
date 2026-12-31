@@ -93,12 +93,14 @@ impl StorageBackend for FilesystemStorage {
     }
 
     fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
-	if !metadata.is_standalone() {
-	    return Err(Error::Storage("Only Standalone manifest format is supported for local-fs storage".to_string()));
-	}
+        if !metadata.is_standalone() {
+            return Err(Error::Storage(
+                "Only Standalone manifest format is supported for local-fs storage".to_string(),
+            ));
+        }
 
-	let manifest = metadata.get_standalone()?;
-	
+        let manifest = metadata.get_standalone()?;
+
         let manifest_id = manifest.instance_id.clone();
         let path = self.manifest_path(&manifest_id);
 
@@ -134,7 +136,7 @@ impl StorageBackend for FilesystemStorage {
         let manifest: Manifest = serde_json::from_str(&content)
             .map_err(|e| Error::Serialization(format!("Failed to parse manifest: {e}")))?;
 
-	Ok(ManifestFormat::Standalone(manifest.clone()))
+        Ok(ManifestFormat::Standalone(manifest.clone()))
     }
 
     fn list_manifests(&self) -> Result<Vec<ManifestMetadata>> {
@@ -229,7 +231,7 @@ impl FilesystemStorage {
 
         for metadata in manifests {
             let manifest = self.retrieve_manifest(&metadata.id)?.get_standalone()?;
-	    
+
             let json = serde_json::to_string_pretty(&manifest)
                 .map_err(|e| Error::Serialization(e.to_string()))?;
 

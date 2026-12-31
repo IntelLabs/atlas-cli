@@ -1,10 +1,10 @@
 use crate::error::Error;
 use crate::error::Result;
-use serde::{Deserialize, Serialize};
+use crate::storage::ManifestType;
 use atlas_common::hash;
+use serde::{Deserialize, Serialize};
 use std::fmt;
 use std::path::PathBuf;
-use crate::storage::ManifestType;
 
 /// Represents the location and verification info for an artifact
 ///
@@ -56,7 +56,7 @@ impl fmt::Display for ManifestType {
 impl ArtifactLocation {
     pub fn new(path: PathBuf) -> Result<Self> {
         let hash = hash::calculate_file_hash(&path)
-	    .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
+            .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
         let url = format!("file://{}", path.to_string_lossy());
 
         Ok(Self {
@@ -72,9 +72,8 @@ impl ArtifactLocation {
                 // Hash with the algorithm implied by the recorded digest rather than
                 // assuming the default, so SHA-256 and SHA-512 artifacts verify too.
                 let algorithm = hash::detect_hash_algorithm(&self.hash);
-                let current_hash =
-                    hash::calculate_file_hash_with_algorithm(path, &algorithm)
-		    .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
+                let current_hash = hash::calculate_file_hash_with_algorithm(path, &algorithm)
+                    .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?;
                 Ok(current_hash == self.hash)
             }
             None => Err(Error::Validation(

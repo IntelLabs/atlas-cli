@@ -1,10 +1,10 @@
 use crate::error::{Error, Result};
-use crate::storage::traits::StorageBackend;
 use crate::manifest::ManifestFormat;
-use crate::manifest::verify::{validate_manifest_id, ensure_c2pa_urn, is_dataset_manifest};
+use crate::manifest::verify::{ensure_c2pa_urn, is_dataset_manifest, validate_manifest_id};
+use crate::storage::traits::StorageBackend;
+use atlas_c2pa_lib::cross_reference::CrossReference;
 use atlas_c2pa_lib::ingredient::{Ingredient, LinkedIngredient};
 use atlas_c2pa_lib::manifest::Manifest;
-use atlas_c2pa_lib::cross_reference::CrossReference;
 use atlas_common::hash;
 use atlas_common::hash::HashAlgorithm;
 
@@ -19,9 +19,7 @@ pub fn link_manifests(
 
     // Retrieve both manifests
     let mut source_manifest = match storage.retrieve_manifest(source_id) {
-        Ok(metadata) => {
-	    metadata.get_standalone()?
-	},
+        Ok(metadata) => metadata.get_standalone()?,
         Err(e) => {
             return Err(Error::Manifest(format!(
                 "Failed to retrieve source manifest {source_id}: {e}"
@@ -30,9 +28,7 @@ pub fn link_manifests(
     };
 
     let target_manifest = match storage.retrieve_manifest(target_id) {
-        Ok(metadata) => {
-	    metadata.get_standalone()?
-	},
+        Ok(metadata) => metadata.get_standalone()?,
         Err(e) => {
             return Err(Error::Manifest(format!(
                 "Failed to retrieve target manifest {target_id}: {e}"
@@ -99,7 +95,8 @@ pub fn link_manifests(
     source_manifest.cross_references.push(cross_reference);
 
     // Update the source manifest in storage
-    let updated_id = storage.store_manifest(&ManifestFormat::Standalone(source_manifest.clone()))?;
+    let updated_id =
+        storage.store_manifest(&ManifestFormat::Standalone(source_manifest.clone()))?;
 
     println!("Successfully linked manifest {source_id} to {target_id}");
     println!("Updated manifest ID: {updated_id}");
@@ -174,7 +171,8 @@ fn create_versioned_link(
     source_manifest.cross_references.push(cross_reference);
 
     // Update the source manifest in storage
-    let updated_id = storage.store_manifest(&ManifestFormat::Standalone(source_manifest.clone()))?;
+    let updated_id =
+        storage.store_manifest(&ManifestFormat::Standalone(source_manifest.clone()))?;
 
     println!(
         "Successfully linked manifest {source_id} to {target_id} (versioned as {versioned_id})"
@@ -192,35 +190,38 @@ pub fn link_dataset_to_model(
     storage: &dyn StorageBackend,
 ) -> Result<Manifest> {
     // Retrieve both manifests
-    let mut model_manifest = storage.retrieve_manifest(model_manifest_id)?.get_standalone()?;
-    let dataset_manifest = storage.retrieve_manifest(dataset_manifest_id)?.get_standalone()?;
-    
+    let mut model_manifest = storage
+        .retrieve_manifest(model_manifest_id)?
+        .get_standalone()?;
+    let dataset_manifest = storage
+        .retrieve_manifest(dataset_manifest_id)?
+        .get_standalone()?;
+
     // Verify the dataset manifest type
     if !is_dataset_manifest(&dataset_manifest) {
         return Err(Error::Validation(format!(
             "Manifest {dataset_manifest_id} is not a dataset manifest"
         )));
     }
-    
+
     // Get all dataset ingredients
     let dataset_ingredients = dataset_manifest.ingredients;
-    
+
     // Update each model ingredient with dataset links
     for model_ingredient in &mut model_manifest.ingredients {
         for dataset_ingredient in &dataset_ingredients {
             // Create linked ingredient
             let linked_ingredient = create_linked_ingredient(dataset_ingredient)?;
-            model_ingredient.data.linked_ingredient_url =
-                Some(dataset_ingredient.data.url.clone());
+            model_ingredient.data.linked_ingredient_url = Some(dataset_ingredient.data.url.clone());
             model_ingredient.data.linked_ingredient_hash =
                 Some(dataset_ingredient.data.hash.clone());
             model_ingredient.linked_ingredient = Some(linked_ingredient);
         }
     }
-    
+
     // Store updated model manifest
     storage.store_manifest(&ManifestFormat::Standalone(model_manifest.clone()))?;
-    
+
     Ok(model_manifest)
 }
 

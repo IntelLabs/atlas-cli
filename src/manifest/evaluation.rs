@@ -1,13 +1,13 @@
 use crate::error::{Error, Result};
-use crate::manifest::{AssetKind, list_manifests};
+use crate::manifest::config::ManifestCreationConfig;
 use crate::manifest::create::create_manifest;
 use crate::manifest::verify::verify_manifest;
-use crate::manifest::config::ManifestCreationConfig;
+use crate::manifest::{AssetKind, list_manifests};
 use crate::manifest::{determine_manifest_type, manifest_type_to_str};
 use crate::storage::traits::StorageBackend;
 use atlas_c2pa_lib::assertion::Assertion;
-use std::collections::HashMap;
 use atlas_c2pa_lib::manifest::Manifest;
+use std::collections::HashMap;
 
 /// Create a new evaluation result manifest using the standard configuration
 pub fn create_evaluation_manifest(
@@ -89,8 +89,8 @@ pub fn verify_evaluation_manifest(id: &str, storage: &dyn StorageBackend) -> Res
     for cross_ref in &manifest.cross_references {
         match storage.retrieve_manifest(&cross_ref.manifest_url) {
             Ok(metadata) => {
-		let ref_manifest: Manifest = metadata.get_standalone()?;
-		
+                let ref_manifest: Manifest = metadata.get_standalone()?;
+
                 if manifest_type_to_str(&determine_manifest_type(&ref_manifest)) == "Model" {
                     found_model = true;
                 }

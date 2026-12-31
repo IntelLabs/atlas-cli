@@ -1,23 +1,23 @@
 use crate::cc_attestation;
 use crate::error::{Error, Result};
-use crate::manifest::{AssetKind, ManifestFormat};
 use crate::in_toto;
 use crate::manifest::config::ManifestCreationConfig;
 use crate::manifest::utils::{
     determine_dataset_type, determine_format, determine_model_type, determine_software_type,
 };
+use crate::manifest::{AssetKind, ManifestFormat};
 use crate::signing::signable::Signable;
-use atlas_common::hash;
 use atlas_c2pa_lib::assertion::{
     Action, ActionAssertion, Assertion, Author, CreativeWorkAssertion, CustomAssertion,
 };
 use atlas_c2pa_lib::asset_type::AssetType;
 use atlas_c2pa_lib::claim::ClaimV2;
-use atlas_common::HashAlgorithm;
 use atlas_c2pa_lib::cross_reference::CrossReference;
 use atlas_c2pa_lib::datetime_wrapper::OffsetDateTimeWrapper;
 use atlas_c2pa_lib::ingredient::{Ingredient, IngredientData};
 use atlas_c2pa_lib::manifest::Manifest;
+use atlas_common::HashAlgorithm;
+use atlas_common::hash;
 use serde_json::{to_string, to_string_pretty};
 use std::path::Path;
 use tdx_workload_attestation::get_platform_name;
@@ -118,85 +118,89 @@ pub fn create_oms_manifest(config: ManifestCreationConfig) -> Result<()> {
     create_and_store_manifest(&config, AssetKind::Model, "oms")
 }
 
-pub fn create_and_store_manifest(config: &ManifestCreationConfig, asset_kind: AssetKind, format: &str) -> Result<()> {
+pub fn create_and_store_manifest(
+    config: &ManifestCreationConfig,
+    asset_kind: AssetKind,
+    format: &str,
+) -> Result<()> {
     let signed_manifest = match format.to_lowercase().as_str() {
-	"standalone" => {
-	    let mut manifest = create_c2pa_manifest(&config, asset_kind)?;
-	    if let Some(key_file) = &config.key_path {
-		manifest.sign(key_file.to_path_buf(), config.hash_alg.clone())?;
-	    }
-    
-	    ManifestFormat::Standalone(manifest.clone())
-	},
-	"oms" => {
-	    let manifest = create_c2pa_manifest(&config, AssetKind::Model)?;
+        "standalone" => {
+            let mut manifest = create_c2pa_manifest(&config, asset_kind)?;
+            if let Some(key_file) = &config.key_path {
+                manifest.sign(key_file.to_path_buf(), config.hash_alg.clone())?;
+            }
 
-	    // Generate the in-toto format Statement and sign the DSSE
-    
-	    // we need to convert this into a string to serialize into the Struct proto expected by in-toto
-	    let manifest_json =
-		to_string(&manifest).map_err(|e| Error::Serialization(e.to_string()))?;
-	    let manifest_proto = in_toto::json_to_struct_proto(&manifest_json)?;
-	    
-	    let subject_hash = generate_oms_subject_hash(&manifest, &config.hash_alg)?;
-	    
-	    let subject = in_toto::make_minimal_resource_descriptor(
-		&config.name,
-		&config.hash_alg.as_str(),
-		&subject_hash,
-	    );
-	    let key_path = config.key_path.as_ref().ok_or_else(|| {
-		Error::Validation("OMS format requires a signing key".to_string())
-	    })?;
-	    
-	    let envelope = in_toto::generate_signed_statement_v1(
-		&[subject],
-		"https://spec.c2pa.org/specifications/specifications/2.2",
-		&manifest_proto,
-		key_path.to_path_buf(),
-		config.hash_alg.clone(),
-	    )?;
+            ManifestFormat::Standalone(manifest.clone())
+        }
+        "oms" => {
+            let manifest = create_c2pa_manifest(&config, AssetKind::Model)?;
 
-	    ManifestFormat::OMS(envelope)
-	},
-	_ => {
+            // Generate the in-toto format Statement and sign the DSSE
+
+            // we need to convert this into a string to serialize into the Struct proto expected by in-toto
+            let manifest_json =
+                to_string(&manifest).map_err(|e| Error::Serialization(e.to_string()))?;
+            let manifest_proto = in_toto::json_to_struct_proto(&manifest_json)?;
+
+            let subject_hash = generate_oms_subject_hash(&manifest, &config.hash_alg)?;
+
+            let subject = in_toto::make_minimal_resource_descriptor(
+                &config.name,
+                &config.hash_alg.as_str(),
+                &subject_hash,
+            );
+            let key_path = config.key_path.as_ref().ok_or_else(|| {
+                Error::Validation("OMS format requires a signing key".to_string())
+            })?;
+
+            let envelope = in_toto::generate_signed_statement_v1(
+                &[subject],
+                "https://spec.c2pa.org/specifications/specifications/2.2",
+                &manifest_proto,
+                key_path.to_path_buf(),
+                config.hash_alg.clone(),
+            )?;
+
+            ManifestFormat::OMS(envelope)
+        }
+        _ => {
             return Err(Error::InitializationError(
                 "Unsupported manifest format".to_string(),
             ));
         }
     };
-	
+
     // Output metadata if requested
     if config.print || config.storage.is_none() {
         match config.output_encoding.to_lowercase().as_str() {
-	    "json" => {
+            "json" => {
                 let metadata_json = to_string_pretty(&signed_manifest)
-		    .map_err(|e| Error::Serialization(e.to_string()))?;
+                    .map_err(|e| Error::Serialization(e.to_string()))?;
                 println!("{metadata_json}");
-	    }
-	    "cbor" => {
+            }
+            "cbor" => {
                 let metadata_cbor = serde_cbor::to_vec(&signed_manifest)
-		    .map_err(|e| Error::Serialization(e.to_string()))?;
+                    .map_err(|e| Error::Serialization(e.to_string()))?;
                 println!("{}", hex::encode(&metadata_cbor));
-	    }
-	    _ => {
+            }
+            _ => {
                 return Err(Error::Validation(format!(
-		    "Invalid output encoding '{}'. Valid options are: json, cbor",
-		    config.output_encoding
+                    "Invalid output encoding '{}'. Valid options are: json, cbor",
+                    config.output_encoding
                 )));
-	    }
+            }
         }
     }
 
     // TODO: Is there anything to store regarding the envelope, separate from the manifest?
     // TODO: Lightly tested with filesystem storage.
-    
+
     // Store manifest if storage is provided
     if let Some(storage) = &config.storage {
         let id = storage.store_manifest(&signed_manifest)?;
         println!("Manifest stored successfully with ID: {id}");
     }
-    
+
     Ok(())
 }
 
@@ -420,7 +424,10 @@ fn create_c2pa_manifest(
     if let Some(manifest_ids) = &config.linked_manifests {
         if let Some(storage_backend) = &config.storage {
             for linked_id in manifest_ids {
-                match storage_backend.retrieve_manifest(linked_id)?.get_standalone() {
+                match storage_backend
+                    .retrieve_manifest(linked_id)?
+                    .get_standalone()
+                {
                     Ok(linked_manifest) => {
                         // Create a JSON representation of the linked manifest
                         let linked_json = serde_json::to_string(&linked_manifest)
@@ -481,7 +488,7 @@ fn create_ingredient_from_path_with_algorithm(
         url: format!("file://{}", path.to_string_lossy()),
         alg: algorithm.as_str().to_string(),
         hash: hash::calculate_file_hash_with_algorithm(path, algorithm)
-	    .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?,
+            .map_err(|e| Error::Hash(format!("Failed to compute hash for file: {e}")))?,
         data_types: vec![asset_type],
         linked_ingredient_url: None,
         linked_ingredient_hash: None,
@@ -566,8 +573,8 @@ mod tests {
     use super::*;
     use crate::signing::test_utils::generate_temp_key;
     use std::fs::OpenOptions;
-    use tempfile::TempPath;
     use std::path::PathBuf;
+    use tempfile::TempPath;
 
     const TEST_ASSET_FILENAME: &str = "empty_test_model_file_not_expected_to_persist.onnx";
 

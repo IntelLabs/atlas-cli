@@ -70,11 +70,13 @@ impl StorageBackend for DatabaseStorage {
     }
 
     fn store_manifest(&self, metadata: &ManifestFormat) -> Result<String> {
-	if !metadata.is_standalone() {
-	    return Err(Error::Storage("Only Standalone manifest format is supported for database storage".to_string()));
-	}
+        if !metadata.is_standalone() {
+            return Err(Error::Storage(
+                "Only Standalone manifest format is supported for database storage".to_string(),
+            ));
+        }
 
-	let manifest = metadata.get_standalone()?;
+        let manifest = metadata.get_standalone()?;
 
         // Check if this ID already exists
         let existing = self
@@ -262,7 +264,7 @@ impl StorageBackend for DatabaseStorage {
         let manifest: Manifest = serde_json::from_value(manifest_value.clone())
             .map_err(|e| Error::Storage(format!("Failed to parse manifest data: {e}")))?;
 
-	Ok(ManifestFormat::Standalone(manifest.clone()))
+        Ok(ManifestFormat::Standalone(manifest.clone()))
     }
 
     fn list_manifests(&self) -> Result<Vec<ManifestMetadata>> {

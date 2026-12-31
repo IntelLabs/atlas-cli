@@ -1,6 +1,6 @@
 use crate::error::Result;
-use crate::manifest::{AssetKind, create::create_manifest};
 use crate::manifest::config::ManifestCreationConfig;
+use crate::manifest::{AssetKind, create::create_manifest};
 use crate::storage::traits::StorageBackend;
 use crate::tests::common::MockStorageBackend;
 use crate::utils::safe_create_file;

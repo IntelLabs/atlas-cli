@@ -4,8 +4,8 @@ use atlas_c2pa_lib::assertion::Assertion;
 use atlas_c2pa_lib::asset_type::AssetType;
 use atlas_c2pa_lib::manifest::Manifest;
 use atlas_common::hash;
-use uuid::Uuid;
 use std::path::PathBuf;
+use uuid::Uuid;
 
 /// Performs comprehensive verification of a manifest.
 ///
@@ -102,7 +102,9 @@ pub fn verify_manifest(id: &str, storage: &dyn StorageBackend) -> Result<()> {
         println!("Verifying cross-references...");
 
         for cross_ref in &manifest.cross_references {
-            let linked_manifest: Manifest = storage.retrieve_manifest(&cross_ref.manifest_url)?.get_standalone()?;
+            let linked_manifest: Manifest = storage
+                .retrieve_manifest(&cross_ref.manifest_url)?
+                .get_standalone()?;
             let manifest_json = serde_json::to_string(&linked_manifest)
                 .map_err(|e| Error::Serialization(e.to_string()))?;
             let algorithm = hash::detect_hash_algorithm(&cross_ref.manifest_hash);
@@ -164,8 +166,8 @@ pub fn validate_linked_manifests(
         // Try to retrieve the referenced manifest
         match storage.retrieve_manifest(&cross_ref.manifest_url) {
             Ok(metadata) => {
-		let referenced_manifest = metadata.get_standalone()?;
-		
+                let referenced_manifest = metadata.get_standalone()?;
+
                 // Calculate hash of the referenced manifest
                 let ref_json = match serde_json::to_string(&referenced_manifest) {
                     Ok(json) => json,
